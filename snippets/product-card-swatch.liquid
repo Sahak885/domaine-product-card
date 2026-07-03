@@ -1,0 +1,21 @@
+{%- comment -%}
+  A single colour swatch (radio) button.
+
+  Accepts:
+    variant_id (string|number)
+    label      (string)  colour name
+    chip       (string)  CSS colour value
+    active     (boolean)
+{%- endcomment -%}
+<button
+  type="button"
+  data-swatch
+  data-variant-id="{{ variant_id }}"
+  role="radio"
+  aria-checked="{% if active %}true{% else %}false{% endif %}"
+  data-active="{% if active %}true{% else %}false{% endif %}"
+  aria-label="{{ label | escape }}"
+  title="{{ label | escape }}"
+  style="background-color: {{ chip }};"
+  class="h-[26px] w-[26px] rounded-full ring-1 ring-neutral-300 ring-offset-2 ring-offset-white transition data-[active=true]:ring-2 data-[active=true]:ring-neutral-900"
+></button>

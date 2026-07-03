@@ -1,21 +1,25 @@
 {%- comment -%}
   Product Card — live demo section.
 
-  Renders the assessment product card on the storefront using the "Plain T-shirt"
-  sample data + theme assets (uploaded to the store CDN). This lets the card render
-  on the live headed-Shopify storefront without depending on admin-created products.
+  Renders the assessment product card on the storefront from static "Plain T-shirt"
+  data + theme assets, so it works on the live headed-Shopify storefront without
+  depending on admin-created products.
 
-  The production-grade, product-object-driven version lives in:
-    snippets/product-card.liquid  (rendered via sections/product-card-grid.liquid)
-  This demo mirrors that exact markup, Tailwind classes and JS (assets/product-card.js).
+  It reuses the SAME presentational partials as the product-driven card
+  (product-card-media, product-card-swatch, product-card-info) and the same
+  assets/product-card.js — only the data source differs.
 {%- endcomment -%}
 
 {%- liquid
   assign slugs  = 'orange,green,blue,yellow,pink,navy' | split: ','
   assign labels = 'Orange,Green,Blue,Yellow,Pink,Navy' | split: ','
   assign hexes  = '#FF6633,#006600,#00639C,#FCE78D,#FFCCFF,#19264B' | split: ','
-  assign default_index = 1
-  assign card_count = section.settings.card_count | default: 4
+  assign selected = 1
+  assign cards = section.settings.card_count | default: 4
+
+  assign default_slug = slugs[selected]
+  assign primary_url = default_slug | prepend: 'tshirt-' | append: '-front.png' | asset_url
+  assign hover_url = default_slug | prepend: 'tshirt-' | append: '-model.png' | asset_url
 -%}
 
 <section class="mx-auto max-w-[1180px] px-4 py-10 sm:px-6 lg:px-8 font-sans">
@@ -24,76 +28,60 @@
   {%- endif -%}
 
   <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-    {%- for i in (1..card_count) -%}
-      {%- assign d = default_index -%}
-      {%- assign default_slug = slugs[d] -%}
-      {%- capture primary_src -%}tshirt-{{ default_slug }}-front.png{%- endcapture -%}
-      {%- capture hover_src -%}tshirt-{{ default_slug }}-model.png{%- endcapture -%}
-
+    {%- for n in (1..cards) -%}
       <product-card
         class="group relative flex flex-col rounded-2xl border border-neutral-200 bg-white p-5 text-[color:var(--color-brand)]"
-        data-selected-variant="{{ d }}"
+        data-selected-variant="{{ selected }}"
       >
-        <a href="#" class="relative block overflow-hidden rounded-lg border border-neutral-200 bg-white" data-media style="aspect-ratio: 316 / 344;" aria-label="Plain T-shirt">
-          <img
-            data-primary-image
-            src="{{ primary_src | asset_url }}"
-            alt="Plain T-shirt in {{ labels[d] }}"
-            width="800" height="1000" loading="lazy"
-            class="absolute inset-[5%] h-[90%] w-[90%] object-contain transition-opacity duration-300 ease-out group-hover:opacity-0 motion-reduce:transition-none"
-          >
-          <img
-            data-secondary-image
-            src="{{ hover_src | asset_url }}"
-            alt="" aria-hidden="true"
-            width="800" height="1000" loading="lazy"
-            class="absolute inset-[5%] h-[90%] w-[90%] object-contain opacity-0 transition-opacity duration-300 ease-out group-hover:opacity-100 motion-reduce:transition-none"
-          >
-          <span data-sale-badge class="absolute left-3 top-3 z-10 rounded-full border border-[color:var(--color-sale)] bg-white px-3 py-1 text-xs font-semibold text-[color:var(--color-sale)]">On Sale!</span>
-        </a>
+        {%- render 'product-card-media',
+          url: '#',
+          aria_label: 'Plain T-shirt',
+          ratio: '316 / 344',
+          primary_url: primary_url,
+          primary_alt: 'Plain T-shirt',
+          hover_url: hover_url,
+          on_sale: true
+        -%}
 
-        <div class="mt-4 flex flex-wrap items-center gap-1" role="radiogroup" aria-label="Color">
+        {%- assign entries = '' -%}
+        {%- capture swatches -%}
           {%- for slug in slugs -%}
-            {%- assign idx = forloop.index0 -%}
-            {%- if idx == d %}{% assign active = 'true' %}{% else %}{% assign active = 'false' %}{% endif -%}
-            <button
-              type="button" data-swatch data-variant-id="{{ idx }}" role="radio"
-              aria-checked="{{ active }}" data-active="{{ active }}"
-              aria-label="{{ labels[idx] }}" title="{{ labels[idx] }}"
-              style="background-color: {{ hexes[idx] }};"
-              class="h-[26px] w-[26px] rounded-full ring-1 ring-neutral-300 ring-offset-2 ring-offset-white transition data-[active=true]:ring-2 data-[active=true]:ring-neutral-900"
-            ></button>
-          {%- endfor -%}
-        </div>
+            {%- assign i = forloop.index0 -%}
+            {%- assign active = false -%}
+            {%- if i == selected -%}{%- assign active = true -%}{%- endif -%}
+            {%- render 'product-card-swatch', variant_id: i, label: labels[i], chip: hexes[i], active: active -%}
 
-        <div class="mt-3 flex flex-col gap-0.5">
-          <span class="text-sm text-[color:var(--color-brand)]">Good Brand Company</span>
-          <a href="#" class="text-[15px] font-semibold leading-snug text-[color:var(--color-title)] hover:underline">Plain T-shirt</a>
-          <div class="mt-1 flex items-baseline gap-2 text-sm">
-            <s data-compare-price class="text-[color:var(--color-brand)]">$29.50</s>
-            <span data-price class="font-medium text-[color:var(--color-sale)]">$20.00</span>
-          </div>
-        </div>
-
-        <script type="application/json" data-variants-json>
-          [
-            {%- for slug in slugs -%}
-              {%- assign idx = forloop.index0 -%}
-              {%- capture f -%}tshirt-{{ slug }}-front.png{%- endcapture -%}
-              {%- capture m -%}tshirt-{{ slug }}-model.png{%- endcapture -%}
+            {%- assign f = slug | prepend: 'tshirt-' | append: '-front.png' | asset_url -%}
+            {%- assign m = slug | prepend: 'tshirt-' | append: '-model.png' | asset_url -%}
+            {%- capture entry -%}
               {
-                "id": {{ idx | json }},
+                "id": {{ i | json }},
                 "price": 2000,
                 "price_formatted": "$20.00",
                 "compare_at_price": 2950,
                 "compare_at_price_formatted": "$29.50",
-                "image": {{ f | asset_url | json }},
-                "image_alt": {{ labels[idx] | prepend: 'Plain T-shirt in ' | json }},
-                "hover_image": {{ m | asset_url | json }}
-              }{%- unless forloop.last -%},{%- endunless -%}
-            {%- endfor -%}
-          ]
-        </script>
+                "image": {{ f | json }},
+                "image_alt": {{ labels[i] | prepend: 'Plain T-shirt in ' | json }},
+                "hover_image": {{ m | json }}
+              }
+            {%- endcapture -%}
+            {%- if entries != '' -%}{%- assign entries = entries | append: ',' -%}{%- endif -%}
+            {%- assign entries = entries | append: entry -%}
+          {%- endfor -%}
+        {%- endcapture -%}
+
+        <div class="mt-4 flex flex-wrap items-center gap-1" role="radiogroup" aria-label="Color">{{ swatches }}</div>
+
+        {%- render 'product-card-info',
+          url: '#',
+          vendor: 'Good Brand Company',
+          title: 'Plain T-shirt',
+          price: '$20.00',
+          compare_price: '$29.50',
+          on_sale: true
+        -%}
+
+        <script type="application/json" data-variants-json>[{{ entries }}]</script>
       </product-card>
     {%- endfor -%}
   </div>

@@ -6,7 +6,6 @@
 @source "../templates/**/*.{liquid,json}";
 @source "../layout/**/*.liquid";
 @source "../assets/**/*.js";
-@source "../prototype/**/*.html";
 
 /* --- Design tokens sampled from the Figma spec (Frame 1087418) --- */
 @theme {

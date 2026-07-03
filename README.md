@@ -19,20 +19,24 @@ A production-style **product card** built to the provided Figma spec, running in
 
 ## 🧱 Architecture
 
-The card is intentionally split so the same markup/behaviour is reusable:
+Markup lives in small presentational partials so there is a single source of truth,
+shared by the real product card and the static demo:
 
 - **`snippets/product-card.liquid`** — the component. Product-object-driven: reads a real
   Shopify `product` (variants, `compare_at_price`, variant images, `custom.hover_image` /
-  `custom.swatch_color` metafields). This is the primary deliverable.
+  `custom.swatch_color` metafields). Deduplicates variants by colour in a single pass that
+  emits both the swatches and the JSON the JS reads. This is the primary deliverable.
+- **`snippets/product-card-media.liquid`**, **`product-card-info.liquid`**,
+  **`product-card-swatch.liquid`** — presentational partials (image stage + badge, text
+  block, one swatch). Reused by both the card and the demo.
 - **`assets/product-card.js`** — a `<product-card>` custom element handling swatch
   selection (image + price swap), hover secondary image, and keyboard navigation of
   swatches. Per-variant data is serialised to JSON so switching state needs no network call.
 - **`sections/product-card-grid.liquid`** — renders a responsive grid of `product-card`
   snippets from a chosen collection (for real store data).
-- **`sections/product-card-demo.liquid`** — a self-contained demo of the same card
-  (Plain T-shirt sample data + theme-asset images) used for the live storefront prototype,
-  so the card renders without depending on admin-created products. Mirrors the exact
-  markup/Tailwind/JS of the real snippet.
+- **`sections/product-card-demo.liquid`** — the live storefront prototype. Renders the same
+  partials + JS from static "Plain T-shirt" data + theme assets, so the card works without
+  depending on admin-created products.
 
 ### Tailwind in a Shopify theme
 
@@ -68,12 +72,14 @@ shopify theme push --store <store> --unpublished
 ## 📁 Key files
 
 ```
-snippets/product-card.liquid      # the card (product-object-driven)
-assets/product-card.js            # <product-card> interactions
-sections/product-card-grid.liquid # grid from a collection
-sections/product-card-demo.liquid # self-contained live demo
-src/tailwind.css                  # Tailwind entry + design tokens
-prototype/index.html              # standalone static preview (no Shopify needed)
+snippets/product-card.liquid        # the card (product-object-driven)
+snippets/product-card-media.liquid  # image stage + sale badge (partial)
+snippets/product-card-info.liquid   # brand / title / price (partial)
+snippets/product-card-swatch.liquid # one colour swatch (partial)
+assets/product-card.js              # <product-card> interactions
+sections/product-card-grid.liquid   # grid from a collection
+sections/product-card-demo.liquid   # live storefront demo
+src/tailwind.css                    # Tailwind entry + design tokens
 ```
 
 ## 📦 Notes

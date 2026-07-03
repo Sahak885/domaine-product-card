@@ -58,7 +58,16 @@ class ProductCard extends HTMLElement {
     if (!variant) return;
     this.selected = variant;
 
-    // --- Imagery ---
+    this.#applyImagery(variant);
+    this.#applyPricing(variant);
+    this.#applySwatchState(variantId);
+
+    if (!silent) {
+      this.dispatchEvent(new CustomEvent('variant:change', { detail: { variant }, bubbles: true }));
+    }
+  }
+
+  #applyImagery(variant) {
     if (this.primaryImg && variant.image) {
       this.primaryImg.src = variant.image;
       this.primaryImg.srcset = variant.image_srcset || '';
@@ -66,12 +75,12 @@ class ProductCard extends HTMLElement {
     }
     if (this.secondaryImg) {
       // Fall back to the primary image when a variant has no dedicated hover shot.
-      const hover = variant.hover_image || variant.image;
-      this.secondaryImg.src = hover || '';
+      this.secondaryImg.src = variant.hover_image || variant.image || '';
       this.secondaryImg.srcset = variant.hover_srcset || '';
     }
+  }
 
-    // --- Pricing + sale badge ---
+  #applyPricing(variant) {
     const onSale = variant.compare_at_price && variant.compare_at_price > variant.price;
     if (this.priceEl) this.priceEl.textContent = variant.price_formatted;
     if (this.compareEl) {
@@ -79,17 +88,14 @@ class ProductCard extends HTMLElement {
       this.compareEl.classList.toggle('hidden', !onSale);
     }
     if (this.badge) this.badge.classList.toggle('hidden', !onSale);
+  }
 
-    // --- Swatch active state ---
+  #applySwatchState(variantId) {
     this.swatches.forEach((btn) => {
       const active = String(btn.dataset.variantId) === String(variantId);
       btn.setAttribute('aria-checked', active ? 'true' : 'false');
       btn.dataset.active = active ? 'true' : 'false';
     });
-
-    if (!silent) {
-      this.dispatchEvent(new CustomEvent('variant:change', { detail: { variant }, bubbles: true }));
-    }
   }
 }
 
