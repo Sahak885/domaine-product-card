@@ -1,0 +1,16 @@
+{
+  "name": "domaine-product-card",
+  "version": "1.0.0",
+  "description": "Domaine technical assessment — product card built from scratch on Dawn + TailwindCSS",
+  "private": true,
+  "scripts": {
+    "dev:css": "tailwindcss -i ./src/tailwind.css -o ./assets/tailwind.css --watch",
+    "build:css": "tailwindcss -i ./src/tailwind.css -o ./assets/tailwind.css --minify",
+    "theme:dev": "shopify theme dev",
+    "dev": "npm run build:css && shopify theme dev"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.1.0",
+    "tailwindcss": "^4.1.0"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "sections": {
+    "product_card_demo": {
+      "type": "product-card-demo",
+      "settings": {
+        "heading": "Product Card — Assessment",
+        "card_count": 4
+      }
+    }
+  },
+  "order": [
+    "product_card_demo"
+  ]
+}

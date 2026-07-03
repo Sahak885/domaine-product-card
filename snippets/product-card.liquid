@@ -1,0 +1,181 @@
+{%- comment -%}
+  Product Card — built from scratch for the Domaine technical assessment.
+  Design reference: Figma "FE Technical Assessment" — Frame 1087418.
+
+  Usage:
+    {% render 'product-card', card_product: product %}
+    {% render 'product-card', card_product: product, image_ratio: '3/4' %}
+
+  User stories covered:
+    - Sale badge ("On Sale!") + markdown pricing when compare_at_price > price
+    - Color variant swatches (solid colour dots) that swap the card imagery + price
+    - Secondary image revealed on hover for the selected variant
+    - Product title, brand (vendor) and pricing
+
+  Product setup expected in the store:
+    - A "Color" option on the product
+    - Each colour variant has its own featured image (the primary/flat shot)
+    - Optional per-variant hover shot in metafield:  custom.hover_image  (type: image)
+    - Optional per-variant swatch colour in metafield: custom.swatch_color (type: color)
+      (falls back to a name→hex map below, then to the variant image)
+{%- endcomment -%}
+
+{%- liquid
+  assign ratio = image_ratio | default: '316 / 344'
+  assign p = card_product
+
+  # Find which option is the colour option (1-based), 0 if none.
+  assign color_index = 0
+  for opt in p.options_with_values
+    assign dn = opt.name | downcase
+    if dn == 'color' or dn == 'colour'
+      assign color_index = forloop.index
+    endif
+  endfor
+
+  assign first_variant = p.selected_or_first_available_variant | default: p.first_available_variant
+  assign on_sale = false
+  if first_variant.compare_at_price > first_variant.price
+    assign on_sale = true
+  endif
+-%}
+
+<product-card
+  class="group relative flex flex-col rounded-2xl border border-neutral-200 bg-white p-5 font-sans text-[color:var(--color-brand)]"
+  data-product-id="{{ p.id }}"
+  {% if first_variant %}data-selected-variant="{{ first_variant.id }}"{% endif %}
+>
+  {%- comment -%} ---------- Media stage ---------- {%- endcomment -%}
+  <a
+    href="{{ p.url }}"
+    class="relative block overflow-hidden rounded-lg border border-neutral-200 bg-white"
+    data-media
+    style="aspect-ratio: {{ ratio }};"
+    aria-label="{{ p.title | escape }}"
+  >
+    {%- assign primary = first_variant.featured_image | default: p.featured_image -%}
+    {%- assign hover = first_variant.metafields.custom.hover_image.value | default: p.images[1] -%}
+
+    <img
+      data-primary-image
+      src="{{ primary | image_url: width: 800 }}"
+      srcset="{{ primary | image_url: width: 400 }} 400w, {{ primary | image_url: width: 800 }} 800w, {{ primary | image_url: width: 1200 }} 1200w"
+      sizes="(min-width: 768px) 25vw, 50vw"
+      alt="{{ primary.alt | escape }}"
+      width="{{ primary.width }}"
+      height="{{ primary.height }}"
+      loading="lazy"
+      class="absolute inset-[5%] h-[90%] w-[90%] object-contain transition-opacity duration-300 ease-out group-hover:opacity-0 motion-reduce:transition-none"
+    >
+    {%- if hover -%}
+      <img
+        data-secondary-image
+        src="{{ hover | image_url: width: 800 }}"
+        srcset="{{ hover | image_url: width: 400 }} 400w, {{ hover | image_url: width: 800 }} 800w, {{ hover | image_url: width: 1200 }} 1200w"
+        sizes="(min-width: 768px) 25vw, 50vw"
+        alt=""
+        aria-hidden="true"
+        width="{{ hover.width | default: 800 }}"
+        height="{{ hover.height | default: 1000 }}"
+        loading="lazy"
+        class="absolute inset-[5%] h-[90%] w-[90%] object-contain opacity-0 transition-opacity duration-300 ease-out group-hover:opacity-100 motion-reduce:transition-none"
+      >
+    {%- endif -%}
+
+    {%- comment -%} Sale badge — outlined pill, matches Figma "On Sale!" {%- endcomment -%}
+    <span
+      data-sale-badge
+      class="absolute left-3 top-3 z-10 rounded-full border border-[color:var(--color-sale)] bg-white px-3 py-1 text-xs font-semibold text-[color:var(--color-sale)] {% unless on_sale %}hidden{% endunless %}"
+    >
+      On Sale!
+    </span>
+  </a>
+
+  {%- comment -%} ---------- Swatches (solid colour dots) ---------- {%- endcomment -%}
+  {%- if color_index > 0 -%}
+    {%- assign seen = '' -%}
+    <div class="mt-4 flex flex-wrap items-center gap-1" role="radiogroup" aria-label="Color">
+      {%- for variant in p.variants -%}
+        {%- assign color = variant.options[color_index | minus: 1] -%}
+        {%- assign token = color | handle -%}
+        {%- unless seen contains token -%}
+          {%- assign seen = seen | append: ',' | append: token -%}
+          {%- comment -%} Resolve swatch colour: metafield → name map → neutral {%- endcomment -%}
+          {%- assign chip = variant.metafields.custom.swatch_color.value -%}
+          {%- if chip == blank -%}
+            {%- assign cn = color | downcase -%}
+            {%- case cn -%}
+              {%- when 'orange' -%}{%- assign chip = '#FF6633' -%}
+              {%- when 'green' -%}{%- assign chip = '#006600' -%}
+              {%- when 'blue' -%}{%- assign chip = '#00639C' -%}
+              {%- when 'yellow' -%}{%- assign chip = '#FCE78D' -%}
+              {%- when 'pink' -%}{%- assign chip = '#FFCCFF' -%}
+              {%- when 'navy' -%}{%- assign chip = '#19264B' -%}
+              {%- else -%}{%- assign chip = '#D4D4D4' -%}
+            {%- endcase -%}
+          {%- endif -%}
+          <button
+            type="button"
+            data-swatch
+            data-variant-id="{{ variant.id }}"
+            role="radio"
+            aria-checked="false"
+            aria-label="{{ color | escape }}"
+            title="{{ color | escape }}"
+            style="background-color: {{ chip }};"
+            class="h-[26px] w-[26px] rounded-full ring-1 ring-neutral-300 ring-offset-2 ring-offset-white transition data-[active=true]:ring-2 data-[active=true]:ring-neutral-900"
+          ></button>
+        {%- endunless -%}
+      {%- endfor -%}
+    </div>
+  {%- endif -%}
+
+  {%- comment -%} ---------- Text: brand / title / price ---------- {%- endcomment -%}
+  <div class="mt-3 flex flex-col gap-0.5">
+    {%- if p.vendor != blank -%}
+      <span class="text-sm text-[color:var(--color-brand)]">{{ p.vendor }}</span>
+    {%- endif -%}
+    <a href="{{ p.url }}" class="text-[15px] font-semibold leading-snug text-[color:var(--color-title)] hover:underline">
+      {{ p.title }}
+    </a>
+    <div class="mt-1 flex items-baseline gap-2 text-sm">
+      <s data-compare-price class="text-[color:var(--color-brand)] {% unless on_sale %}hidden{% endunless %}">
+        {%- if on_sale -%}{{ first_variant.compare_at_price | money }}{%- endif -%}
+      </s>
+      <span data-price class="font-medium text-[color:var(--color-sale)]">{{ first_variant.price | money }}</span>
+    </div>
+  </div>
+
+  {%- comment -%} ---------- Per-variant data for JS ---------- {%- endcomment -%}
+  <script type="application/json" data-variants-json>
+    [
+      {%- assign seen2 = '' -%}
+      {%- for variant in p.variants -%}
+        {%- if color_index > 0 -%}
+          {%- assign color = variant.options[color_index | minus: 1] -%}
+          {%- assign token = color | handle -%}
+          {%- if seen2 contains token -%}{%- continue -%}{%- endif -%}
+          {%- assign seen2 = seen2 | append: ',' | append: token -%}
+        {%- endif -%}
+        {%- assign vimg = variant.featured_image | default: p.featured_image -%}
+        {%- assign vhover = variant.metafields.custom.hover_image.value | default: p.images[1] -%}
+        {%- capture vimg_srcset -%}{{ vimg | image_url: width: 400 }} 400w, {{ vimg | image_url: width: 800 }} 800w, {{ vimg | image_url: width: 1200 }} 1200w{%- endcapture -%}
+        {%- capture vhover_srcset -%}{{ vhover | image_url: width: 400 }} 400w, {{ vhover | image_url: width: 800 }} 800w, {{ vhover | image_url: width: 1200 }} 1200w{%- endcapture -%}
+        {
+          "id": {{ variant.id | json }},
+          "price": {{ variant.price | json }},
+          "price_formatted": {{ variant.price | money | json }},
+          "compare_at_price": {{ variant.compare_at_price | default: 0 | json }},
+          "compare_at_price_formatted": {{ variant.compare_at_price | money | json }},
+          "image": {{ vimg | image_url: width: 800 | json }},
+          "image_srcset": {{ vimg_srcset | json }},
+          "image_alt": {{ vimg.alt | json }},
+          "hover_image": {{ vhover | image_url: width: 800 | json }},
+          "hover_srcset": {{ vhover_srcset | json }}
+        }{%- unless forloop.last -%},{%- endunless -%}
+      {%- endfor -%}
+    ]
+  </script>
+</product-card>
+
+<script src="{{ 'product-card.js' | asset_url }}" defer></script>
