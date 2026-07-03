@@ -5,7 +5,8 @@ A production-style **product card** built to the provided Figma spec, running in
 ## 🔗 Links
 
 - **Live prototype:** https://domaine-product-card-7p4rfylf.myshopify.com
-  - Store password: `deapha` (Shopify requires password protection on development stores)
+  - The storefront is password-protected (Shopify requires this on development stores); the
+    password is shared with the submission separately.
 - **Repository:** this repo
 
 ## ✅ User stories
@@ -63,7 +64,7 @@ npm run build:css
 npm run dev:css        # watch
 
 # Preview against the store (dev stores need the store password)
-shopify theme dev --store domaine-product-card-7p4rfylf.myshopify.com --store-password deapha
+shopify theme dev --store domaine-product-card-7p4rfylf.myshopify.com --store-password <password>
 
 # Push / publish
 shopify theme push --store <store> --unpublished
